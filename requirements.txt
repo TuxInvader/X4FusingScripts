@@ -1,0 +1,24 @@
+# X4 print pipeline, Python 3.12. Install into a venv in the repo root:
+#   python3.12 -m venv venv && venv/bin/pip install -r requirements.txt
+# Pinned to the versions the pipeline was built and tested with.
+
+# core
+numpy==2.5.5
+scipy==1.18.1
+trimesh==5.2.5
+
+# fuse.py: winding numbers, marching cubes, decimation, final repair
+libigl==2.6.3
+scikit-image==0.26.0
+fast-simplification==0.2.0
+pymeshfix==0.18.1
+
+# split.py, halve.py, stand.py: exact booleans, cut sections
+manifold3d==4.0.0
+shapely==2.2.0
+
+# trimesh optional extras used for GLB / graph / spatial work
+lxml==6.2.1
+networkx==3.7
+rtree==1.4.1
+pillow==13.0.0

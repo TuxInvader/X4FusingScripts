@@ -1,0 +1,14 @@
+# Python environment and caches
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Game files: Egosoft's content, never commit or share it.
+# tools/extract.py rebuilds this folder from each user's own game install.
+gamecache/*
+!gamecache/.placeholder
+*.dae.part
+
+# Pipeline results: large, and derived from the game's models
+out/

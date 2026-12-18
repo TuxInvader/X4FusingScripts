@@ -1,0 +1,31 @@
+{
+  "name": "hyperion",
+  "ship_macro": "ship_par_l_expeditionary_01_a_macro",
+  "notes": "Game loadout, but Argon medium shields (all 7 slots) and no engine fins. The hangar opening is closed with the dock area's own bay doors (anim_dockbay_wingB/F/L/R, a game asset), the rest of the dock area (hangar interior) is left out.",
+  "loadout": "story_hyperion_reward_special",
+  "fit": {
+    "con_shield_m_01": "shield_arg_m_standard_01_mk2",
+    "con_shield_m_02": "shield_arg_m_standard_01_mk2",
+    "con_shield_m_03": "shield_arg_m_standard_01_mk2",
+    "con_shield_m_04": "shield_arg_m_standard_01_mk2",
+    "con_shield_m_05": "shield_arg_m_standard_01_mk2",
+    "con_shield_m_06": "shield_arg_m_standard_01_mk2",
+    "con_shield_m_07": "shield_arg_m_standard_01_mk2"
+  },
+  "empty": [],
+  "macro_connections": {
+    "con_dockarea_par_l_expeditionary_01": true
+  },
+  "exclude_parts": {
+    "engine_par_l_allround_01_mk1": [
+      "detail_xl_flap01",
+      "detail_xl_flap02"
+    ]
+  },
+  "include_parts": {},
+  "only_parts": {
+    "dockarea_par_l_expeditionary_01": [
+      "anim_dockbay_wing*"
+    ]
+  }
+}

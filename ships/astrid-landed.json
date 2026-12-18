@@ -1,0 +1,27 @@
+{
+  "name": "astrid",
+  "ship_macro": "ship_gen_m_yacht_01_a_macro",
+  "notes": "Astrid (Northriver / faction loanshark yacht, ego_dlc_pirate). Fit-out = the 'default' loadout inside the ship macro (not in loadouts.xml): yacht engine, yacht shield, 6 yacht turrets, 2 yacht guns. The yacht engine and shield components have no geometry (built into the hull); their *_video DAEs are for ship videos, not the ship, so they are not fitted. The yacht gun is a 12-tri stub. TURRETS-RAISED + LANDED variant: landing gear in landinggears_active (legs down, gear hatches open); hatches in their turrethatch_active pose, turrets in turret_active (socket up 3 m, cylinder tilted 30 deg), read from the _data.ani files.",
+  "fit": {
+    "con_m_turret_01": "turret_gen_m_yacht_01_mk1_macro",
+    "con_m_turret_02": "turret_gen_m_yacht_01_mk1_macro",
+    "con_m_turret_03": "turret_gen_m_yacht_01_mk1_macro",
+    "con_m_turret_04": "turret_gen_m_yacht_01_mk1_macro",
+    "con_m_turret_05": "turret_gen_m_yacht_01_mk1_macro",
+    "con_m_turret_06": "turret_gen_m_yacht_01_mk1_macro",
+    "con_weapon_01": "weapon_gen_m_yacht_01_mk1_macro",
+    "con_weapon_02": "weapon_gen_m_yacht_01_mk1_macro"
+  },
+  "empty": [],
+  "macro_connections": {},
+  "exclude_parts": {},
+  "include_parts": {},
+  "only_parts": {},
+  "animations": {
+    "ship": [
+      "turrethatch_active",
+      "landinggears_active"
+    ],
+    "turret_gen_m_yacht_01_mk1": "turret_active"
+  }
+}
