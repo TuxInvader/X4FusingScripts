@@ -10,5 +10,6 @@ gamecache/*
 !gamecache/.placeholder
 *.dae.part
 
-# Pipeline results: large, and derived from the game's models
-out/
+# Pipeline results: large, and derived from the game's models (never share them)
+out/*
+!out/.placeholder
