@@ -6,7 +6,7 @@ usage: venv/bin/python tools/halve.py <solid.stl> [-o out_stem]
            [--axes xyz] [--at-mm P --axis z]          (force a cut instead of searching)
            [--overhang-deg 30] [--bed 270 270 256] [--margin-mm 5]
            [--min-piece 0.05] [--candidates 8] [--min-island-mm2 0.5] [--allow-cut-features]
-           [--pins 2] [--pin-mm 4] [--pin-depth-mm 8] [--clearance-mm 0.15]
+           [--pins 2] [--pin-mm 4] [--pin-depth-mm 8] [--min-pin-depth-mm 5] [--clearance-mm 0.15]
 
 How it chooses the cut (both pieces printed standing on the cut; on the Hyperion this
 takes the nose ring off):
@@ -26,11 +26,16 @@ takes the nose ring off):
 - The best --candidates cuts (spread out) are then really cut (manifold3d, exact):
   a cut that leaves loose bodies (struts severed from their piece) or a section too thin
   for --pins pins is ranked below one that doesn't.
+- Pin room is checked along the WHOLE hole, not just in the cut face: every section
+  from the cut to depth + 1.2 mm into each piece must hold the hole with >= 1.2 mm of
+  wall. If --pins don't fit, the holes are shortened (1 mm steps, down to
+  --min-pin-depth-mm) before the cut is ranked as lacking pins. (The first version
+  checked only the cut face; one Hyperion hole broke out of B 7.9 mm down.)
 
 Writes, next to <out_stem>:
   -A.stl / -B.stl         the two pieces in PRINT pose (cut face on Z = 0, centred on X/Y 0)
   -A-loose1.stl ...       bodies that lost their connection to a piece (glue on)
-  -pins.stl               matching pins (Ø pin-mm, 2 x depth - 1 mm long)
+  -pins.stl               matching pins (Ø pin-mm, 2 x hole depth - 1 mm long; depth in the JSON)
   -preview-A.stl / -B     the pieces in model pose, 10 mm apart along the cut (previews only)
   -halve.json             the cut, scores of the alternatives, per-piece checks
 """
@@ -177,6 +182,8 @@ def main():
     ap.add_argument('--pins', type=int, default=2)
     ap.add_argument('--pin-mm', type=float, default=4.0)
     ap.add_argument('--pin-depth-mm', type=float, default=8.0)
+    ap.add_argument('--min-pin-depth-mm', type=float, default=5.0,
+                    help='shorten the holes down to this before a cut is ranked as lacking pins')
     ap.add_argument('--clearance-mm', type=float, default=0.15)
     a = ap.parse_args()
 
@@ -252,7 +259,28 @@ def main():
         if nlab > 1:
             mask = lab == 1 + int(np.argmax(np.bincount(lab.ravel())[1:]))
         n_isl, a_isl, a_main = section_islands(mesh, ax, np.array([p]), a.min_island_mm2)
-        spots, rmax = pin_spots(mask, mlo, a.pins, need_r)
+        # a pin hole runs pin-depth into BOTH pieces: it needs room all along its length, not
+        # just in the cut face (the Hyperion's second hole broke out 7.9 mm down into B)
+        # If they don't all fit, try shorter holes (down to --min-pin-depth-mm) before
+        # giving the cut up
+        reach = a.pin_depth_mm + 1.2
+        secs = {}
+        for q in np.arange(-reach, reach + 0.01, 0.5):
+            if abs(q) >= 0.25:
+                sq = section_raster(mesh, ax, p + q)
+                secs[q] = sq[0] if sq is not None and sq[0].shape == mask.shape else np.zeros_like(mask)
+        best = None
+        for depth in np.arange(a.pin_depth_mm, a.min_pin_depth_mm - 0.01, -1.0):
+            mk = mask.copy()
+            for q, sq in secs.items():
+                if abs(q) <= depth + 1.2:
+                    mk &= sq
+            sp, rm = pin_spots(mk, mlo, a.pins, need_r)
+            if best is None or len(sp) > len(best[0]):
+                best = (sp, rm, float(depth))
+            if len(sp) >= a.pins:
+                break
+        spots, rmax, pdepth = best
         # support of the real pieces (after the cut) in print pose
         def sup(t, sign):
             n = t.face_normals[:, ax] * sign
@@ -267,11 +295,11 @@ def main():
                  loose_bodies=loose, cut_features=int(n_isl[0]), cut_feature_area_mm2=round(float(a_isl[0]), 1),
                  clean_window_mm=[round(float(w), 2) for w in windows[(ax, p)]] if windows.get((ax, p)) else None,
                  section_cm2=round(float(a_main[0]) / 100, 2),
-                 pins_fit=len(spots), max_pin_radius_mm=round(rmax, 2))
+                 pins_fit=len(spots), max_pin_radius_mm=round(rmax, 2), pin_depth_mm=pdepth)
         results.append((r, ax, p, lo_b, hi_b, spots, mlo, other, len(lo_d) + len(hi_d)))
         print(f"  cut {r['axis']}={r['at_mm']:8.2f} ({r['at_fraction']:.2f}): support {r['support_cm2']:7.1f} cm2 "
               f"(lo {r['support_lo_cm2']}, hi {r['support_hi_cm2']}), loose {loose}, cut features {r['cut_features']}, section {r['section_cm2']} cm2, "
-              f"pins {len(spots)}/{a.pins}")
+              f"pins {len(spots)}/{a.pins} ({pdepth:g} mm deep)")
     if not results:
         sys.exit('no usable cut')
     rank = lambda x: (x[0]['loose_bodies'] > 0, 0 if a.allow_cut_features else x[0]['cut_features'], x[0]['pins_fit'] < min(a.pins, 1), x[0]['pins_fit'] < a.pins, x[0]['support_cm2'])
@@ -292,7 +320,7 @@ def main():
         print(f'warning: only {len(spots)} pin(s) fit (max hole-centre clearance {r["max_pin_radius_mm"]} mm, need {need_r:.2f})')
     H = None
     if joints:
-        holes = [cylinder(ax, j, r_hole, a.pin_depth_mm) for j in joints]
+        holes = [cylinder(ax, j, r_hole, r['pin_depth_mm']) for j in joints]
         H = mf.Manifold.batch_boolean(holes, mf.OpType.Add) if hasattr(mf.Manifold, 'batch_boolean') else sum(holes[1:], holes[0])
 
     pieces = []      # (tag, trimesh, sign)
@@ -323,7 +351,7 @@ def main():
     for tag in ('A', 'B'):
         trimesh.util.concatenate([t for g, t in assembled if g.split('-')[0] == tag]).export(f'{stem}-preview-{tag}.stl')
 
-    pin_len = 2 * a.pin_depth_mm - 1.0
+    pin_len = 2 * r['pin_depth_mm'] - 1.0
     if joints:
         pin = trimesh.creation.cylinder(radius=a.pin_mm / 2, height=pin_len, sections=48)
         trimesh.util.concatenate([pin.copy().apply_translation([i * (a.pin_mm + 3), 0, pin_len / 2])
@@ -332,7 +360,7 @@ def main():
     report = dict(input=a.stl, cut=r, overhang_deg=a.overhang_deg, bed_mm=a.bed, margin_mm=a.margin_mm,
                   uncut=baseline, pieces=out, dropped_debris=ndebris,
                   pins=dict(count=len(joints), diameter_mm=a.pin_mm, hole_diameter_mm=round(2 * r_hole, 2),
-                            depth_each_side_mm=a.pin_depth_mm, length_mm=pin_len,
+                            depth_each_side_mm=r['pin_depth_mm'], min_wall_mm=1.2, length_mm=pin_len,
                             at_mm=[np.round(j, 2).tolist() for j in joints]),
                   alternatives=[x[0] for x in results[1:]],
                   scan={('xyz'[k]): dict(best_support_cm2=round(float(s['support'][s['ok']].min()) / 100, 1) if s['ok'].any() else None,

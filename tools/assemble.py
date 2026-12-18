@@ -5,7 +5,8 @@ usage: venv/bin/python tools/assemble.py ships/<name>.json [-o out.glb] [--game 
 
 Run tools/extract.py on the same config first: it fills gamecache/.
 
-Writes out/<name>/<name>-assembly-vN.glb (+ .json), N = next free revision.
+Writes out/scratch/<name>/<name>-assembly-vN.glb (+ .json), N = next free revision. Build
+files live in out/scratch/<ship>/; only tools/publish.py puts print files in out/<ship>/.
 See README.md section 3 for the config format and what the report's checks mean.
 """
 import os, sys, json, argparse, glob, re
@@ -174,7 +175,7 @@ def main():
             report['placement'][l].update(dist_to_hull=round(float(d), 3),
                                           up_vs_hull_normal_deg=round(float(np.degrees(np.arccos(np.clip(abs(up @ n), -1, 1)))), 1))
 
-    out = a.out or next_rev(os.path.join(xa.ROOT, 'out', cfg['name']), f"{cfg['name']}-assembly")
+    out = a.out or next_rev(os.path.join(xa.ROOT, 'out', 'scratch', cfg['name']), f"{cfg['name']}-assembly")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     scene.export(out)
     rep = out[:-4] + '.json'

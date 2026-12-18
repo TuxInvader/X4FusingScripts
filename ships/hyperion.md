@@ -2,7 +2,8 @@
 
 Configs: `hyperion.json`. The process and tools are in [`../README.md`](../README.md); this file
 keeps what is particular to this ship: its fit-out, quirks, and which revisions in
-`out/hyperion/` are current.
+`out/hyperion/` are current. `out/hyperion/` holds only print files and their reports;
+assemblies, slabs, previews, renders and experiments are in `out/scratch/hyperion/`.
 
 ## Fit-out
 
@@ -20,7 +21,7 @@ keeps what is particular to this ship: its fit-out, quirks, and which revisions 
   `only_parts` = those four (its other 60+ parts are interior).
 - Alpha-texture cards (dropped by default): 3,818 tris on the hull, 556 on the engine, 4 on
   the large shield. Here they're tiny trim (rims round the deck openings, edge strips on the
-  spine and nose: `out/hyperion/check-alpha-cards/closeup-*.png`), likely unprintable; some
+  spine and nose: `out/scratch/hyperion/check-alpha-cards/closeup-*.png`), likely unprintable; some
   hung 2.2 m below the belly. To bring them back, add
   `"include_materials": {"*": ["*alphatexture*"]}` to `hyperion.json`. At 1:2100 they make
   almost no visible difference (`check-alpha-cards/solid-v{5,7}-closeup-*.png`; solid v5
@@ -31,39 +32,59 @@ keeps what is particular to this ship: its fit-out, quirks, and which revisions 
 
 ## Current files (2026-12-18)
 
-All in `out/hyperion/`. Older revisions were deleted on 2026-12-18.
+**To print, in `out/hyperion/`** (published with `tools/publish.py`; every STL watertight,
+1 body; pin holes keep ≥ 1.2 mm of wall along their whole depth):
+
+| what | files | notes |
+| --- | --- | --- |
+| 1:2100, one piece | `hyperion-solid-v7-1to2100.stl` | 102 × 42 × 258 mm, prints lying down (lots of support) |
+| 1:2100, cut in two, no stand | `hyperion-solid-v7-1to2100-halved-v3-{A,B,pins}.stl` | A 55 × 32 × 34, B 102 × 42 × 224 mm tall; support 4.0 cm² |
+| 1:2100, cut in two, flat stand | `…-v7-1to2100-socket-halved-v3-{A,B,pins}.stl` + `…-v7-1to2100-stand.stl` | socket in B |
+| 1:2100, cut in two, stand tilted 15° | `…-v7-1to2100-socket-tilt15-halved-v3-{A,B,pins}.stl` + `…-v7-1to2100-stand-tilt15.stl` | socket in B |
+| 1:2100 with socket, one piece | `…-v7-1to2100-socket.stl`, `…-socket-tilt15.stl` | the inputs of the halved sets above |
+| 1:700, 8 parts | `hyperion-solid-v8-1to700-v2-part{1L,1R,2L,2R,3L,3R}.stl`, `…-part{3L,3R}-loose1.stl`, `…-v2-pins.stl` | 774 mm long; see below |
+
+The `-halve.json` / `-split.json` / `-stand*.json` / `.json` beside them are their reports.
+Everything else is in `out/scratch/hyperion/`: the assembly, the slabs, copies of the
+solids (build from these), previews, renders, maps and experiments. Revisions before
+2026-12-18 were deleted that day.
 
 - **Assembly v6 (`hyperion-assembly-v6.glb`)**: 442k tris, 110 part nodes, from
   `gamecache/`, without the alpha cards.
 - **Solid v7 (`hyperion-solid-v7-1to2100.stl`)**, 1:2100, 0.15 mm voxels, 0.8 mm min wall
   (FDM): 102 × 42 × 258 mm, 119.4 cm³, 2.0M faces, watertight, 1 body, 4 min. Two slivers
   (76 and 60 faces) dropped.
-  - **Cut in two for printing upright: `…-v7-1to2100-halved-A.stl`** (gun ring + blades,
-    56 × 32 × 34 mm, 13.1 cm³) **+ `…-halved-B.stl`** (the rest, shield rings whole,
-    102 × 42 × 224 mm tall, 105.8 cm³), defaults of `halve.py`. Cut at z = −61.88 (13 %):
-    no cut features, no loose bodies, both watertight with 1 body, both in print pose (cut
-    face down). 2 pins Ø4 × 15 mm (`…-halved-pins.stl`). Support 4.0 cm², against 54.6 cm²
-    uncut. Previews `…-halved-preview-*.png`, `…-halved-A-*.png`. No stand socket.
-  - **With the stand socket, halved: `…-v7-1to2100-socket-halved-{A,B,pins}.stl`** +
-    `…-v7-1to2100-stand.stl`. `stand.py` defaults (flat): hex 6 mm × 10 mm deep at
+  - **Halved (`…-halved-v3`)**: `halve.py` defaults. Cut at z = −61.88 (13 %) between the gun
+    ring's blades and the shield rings: A = gun ring + blades (13.2 cm³), B = the rest, shield
+    rings whole (105.9 cm³). No cut features, no loose bodies, both in print pose (cut face
+    down). 2 pins Ø4 × 11 mm, holes 6 mm deep each side, at x = 0 and x = 12. Support 4.0 cm²,
+    against 54.6 cm² uncut.
+  - **Stand, flat (`…-socket`, `…-stand`)**: `stand.py` defaults: hex 6 mm × 10 mm deep at
     z = −8.04, 3.9 mm off the centre of mass, 31 mm of material above; stand Ø90 base,
-    Ø10 rod, 90 × 90 × 75 mm, ship's lowest point 56 mm above the base. Same cut, socket in
-    B (105.3 cm³), its hex printing sideways (bridged). Support 4.0 cm². Unhalved:
-    `…-socket.stl`. Preview `…-v7-1to2100-on-stand-*.png`, `…-socket-halved-B-*.png`.
-  - **Tilted 15° nose-up, halved: `…-v7-1to2100-socket-tilt15-halved-{A,B,pins}.stl`** +
-    `…-v7-1to2100-stand-tilt15.stl` (same stand). Socket mouth at z = −18.27, axis leaning
-    forward 15°, 9.4 mm off the centre of mass, 30 mm of material above; the ship's lowest
-    point is 48 mm above the base. Same cut, socket in B (105.3 cm³). Support 4.1 cm².
-    Unhalved: `…-socket-tilt15.stl`. Preview `…-v7-1to2100-on-stand-tilt15-*.png`.
-  - `display-*` and `*-preview-*.stl` files are for renders only: don't print them.
-- **Solid v8, 1:700: `hyperion-solid-v8-1to700-part{1L,1R,2L,2R,3L,3R}.stl`**, 774 mm long,
-  3 sections (265.0 / 244.2 / 265.0 mm) × halves on the X = 0 plane, each watertight with
-  1 body and fits the 270 × 270 × 256 bed lying on its flat half face. Plus
-  `part3L-loose1` / `part3R-loose1` (the 67 mm strut each side that joins the hull only
-  across cut 2: glue onto 2L / 2R) and `…-pins.stl` (14 pins, Ø4 × 15 mm; holes Ø4.3 × 8 mm
-  deep each side). Slabs (`…-slab{1,2,3}.stl`, kept to re-cut) fused from assembly v6 at
-  0.33 mm voxels, 0.8 mm min wall, ~10 min; cut plan from solid v7 (`…-v8-1to700-split.json`).
-  Preview `…-v8-1to700-parts-*.png`.
+    Ø10 rod, 90 × 90 × 75 mm, ship's lowest point 56 mm above the base. Its hex prints
+    sideways in B (bridged). Preview `…-v7-1to2100-on-stand-*.png` (scratch).
+  - **Stand tilted 15° nose-up (`…-socket-tilt15`, `…-stand-tilt15`)**: socket mouth at
+    z = −18.27, axis leaning forward 15°, 9.4 mm off the centre of mass, 30 mm of material
+    above; the ship's lowest point is 48 mm above the base. Preview
+    `…-v7-1to2100-on-stand-tilt15-*.png` (scratch).
+  - **Superseded, in scratch:** the halved sets without `-v3` (8 mm holes, pins Ø4 × 15 mm):
+    the hole at x = −11.3 broke out of B near its bottom and had ~1 mm of wall in A. Their
+    pins don't fit the v3 holes.
+  - **Not for printing (scratch): `…-socket-tilt15-thick1.4-halved-*`, `…-tilt15-v2/v3-thick1.4`,
+    `…-domebox-*`.** `thin.py --thicken` at 1.4 mm on the whole solid beaded the rails round
+    the dock doors and melted the edges of the overlay panels on the tail. For thicker walls,
+    re-fuse with a higher `--min-thick-mm` instead.
+  - `display-*` and `*-preview-*.stl` files (scratch) are for renders only.
+- **Solid v8, 1:700, cut v2 (`hyperion-solid-v8-1to700-v2-*`)**, 774 mm long: 3 sections
+  (265.0 / 244.2 / 265.0 mm, cuts at z = −21.61 and 222.63) × halves on the X = 0 plane,
+  each fits the 270 × 270 × 256 bed lying on its flat half face. Plus `part3L-loose1` /
+  `part3R-loose1` (the 67 mm strut each side that joins the hull only across cut 2: glue
+  onto 2L / 2R) and `…-v2-pins.stl` (14 pins Ø4 × 15 mm; holes Ø4.3 × 8 mm deep each side,
+  all with ≥ 1 mm wall measured on the parts). Cut from the slabs (`…-v8-1to700-slab{1,2,3}.stl`,
+  scratch) fused from assembly v6 at 0.33 mm voxels, 0.8 mm min wall, ~10 min; cut plan from
+  solid v7 ×3 (`--rescale 3`). Re-cut 2026-12-18 because one halving pin of the first cut
+  (part 3, z = 245.9) broke out through the side; the first cut's parts are in scratch.
+  Preview `…-v8-1to700-v2-parts-*.png` (scratch).
 
 ## History
 

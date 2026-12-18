@@ -4,7 +4,7 @@
 usage: venv/bin/python tools/split.py <reference.stl> --parts 3 [--halve]
            [--rescale F] [--max-part-mm 265] [--plan-only]
            [--pieces slab1.stl slab2.stl slab3.stl] [-o out_stem]
-           [--pin-mm 4] [--pin-depth-mm 8] [--clearance-mm 0.15] [--pins 2]
+           [--pin-mm 4] [--pin-depth-mm 8] [--min-pin-depth-mm 5] [--clearance-mm 0.15] [--pins 2]
 
 - Sections: --parts cuts across the long axis. Cut positions are searched around the
   even split (every section <= --max-part-mm), picking the plane whose cross-section
@@ -13,7 +13,9 @@ usage: venv/bin/python tools/split.py <reference.stl> --parts 3 [--halve]
   bbox centre). Halves print lying on that flat face, which is also the glue face.
 - Every joint gets --pins blind holes, matching in both faces (each half of a
   lengthwise joint gets its own pins), where the section is thickest and as far
-  apart as possible. Print pins.stl or use rod / filament of --pin-mm diameter.
+  apart as possible, with >= 1.2 mm of wall along the whole hole depth (in the
+  --pieces slabs when given). Holes shorten (1 mm steps, to --min-pin-depth-mm) if
+  the pins don't fit; each pin is 1 mm shorter than its two holes. Print pins.stl or use rod / filament of --pin-mm diameter.
 - --rescale scales the reference first (plan a 1:700 split from a 1:2000 solid:
   2000/700). --plan-only prints the plan incl. the fuse.py --clip-mm range per
   section, so each section can be fused separately (big prints don't fit in RAM at once).
@@ -40,9 +42,10 @@ def to_trimesh(m):
     return trimesh.Trimesh(np.asarray(g.vert_properties)[:, :3], np.asarray(g.tri_verts), process=True)
 
 
-def section_raster(mesh, axis, pos):
+def section_raster(mesh, axis, pos, grid=None):
     """Cross-section at mesh[axis] == pos as a mask over the two remaining axes.
-    Returns (mask, origin(2), other_axes) or None."""
+    Returns (mask, origin(2), other_axes) or None. grid=(origin, shape) rasterises onto
+    another mesh's grid (to AND sections of different meshes)."""
     normal = np.eye(3)[axis]
     sec = mesh.section(plane_origin=normal * pos, plane_normal=normal)
     if sec is None:
@@ -54,8 +57,11 @@ def section_raster(mesh, axis, pos):
         polys = planar.polygons_full
     except Exception:
         return None
-    lo = mesh.bounds[0][other] - RES
-    shape = np.ceil((mesh.bounds[1][other] - lo) / RES).astype(int) + 2
+    if grid is not None:
+        lo, shape = grid
+    else:
+        lo = mesh.bounds[0][other] - RES
+        shape = np.ceil((mesh.bounds[1][other] - lo) / RES).astype(int) + 2
     gx, gy = np.meshgrid(lo[0] + np.arange(shape[0]) * RES, lo[1] + np.arange(shape[1]) * RES, indexing='ij')
     mask = np.zeros(shape, bool)
     for p in polys:
@@ -65,6 +71,40 @@ def section_raster(mesh, axis, pos):
 
 def inscribed(mask):
     return ndimage.distance_transform_edt(mask) * RES if mask.any() else np.zeros(mask.shape)
+
+
+def deep_masks(srcs, axis, pos, lo, shape, reach):
+    """Sections at pos +- q (0.5 mm steps, |q| <= reach) on one grid: q < 0 from srcs[0],
+    q > 0 from srcs[1]. A pin hole runs that deep into each piece, so it needs room
+    all along, not just in the cut face."""
+    out = {}
+    for q in np.arange(-reach, reach + 0.01, 0.5):
+        if abs(q) < 0.25:
+            continue
+        sq = section_raster(srcs[0] if q < 0 else srcs[1], axis, pos + q, grid=(lo, shape))
+        out[q] = sq[0] if sq is not None else np.zeros(shape, bool)
+    return out
+
+
+def deep_spots(masks_fn, deep, n, need_r, depth_max, depth_min):
+    """Pin spots in masks_fn(mask) (a list of masks, e.g. both halves) after ANDing the
+    sections down to the hole depth; holes are shortened (1 mm steps, down to depth_min)
+    until n pins fit in every mask. Returns ([spots per mask], [max r], depth)."""
+    best = None
+    for depth in np.arange(depth_max, depth_min - 0.01, -1.0):
+        def f(m):
+            m = m.copy()
+            for q, sq in deep.items():
+                if abs(q) <= depth + 1.2:
+                    m &= sq
+            return m
+        res = [pin_spots(m, lo_, n, need_r) for m, lo_ in masks_fn(f)]
+        got = min(len(r[0]) for r in res)
+        if best is None or got > best[0]:
+            best = (got, [r[0] for r in res], [r[1] for r in res], float(depth))
+        if got >= n:
+            break
+    return best[1], best[2], best[3]
 
 
 def pin_spots(mask, lo, n, need_r):
@@ -116,6 +156,8 @@ def main():
     ap.add_argument('--pin-depth-mm', type=float, default=8.0)
     ap.add_argument('--clearance-mm', type=float, default=0.15)
     ap.add_argument('--pins', type=int, default=2)
+    ap.add_argument('--min-pin-depth-mm', type=float, default=5.0,
+                    help='shorten holes down to this before fewer pins are used')
     ap.add_argument('--window', type=float, default=0.15)
     ap.add_argument('--rescale', type=float, default=1.0)
     ap.add_argument('--plan-only', action='store_true')
@@ -164,15 +206,24 @@ def main():
             sys.exit(f'section {i + 1} is {zs[i + 1] - zs[i]:.1f} mm > {a.max_part_mm}')
 
     # ---- pins: cross joints (per half) and halving joints (per section)
+    # Room is checked along the whole hole depth (>= 1.2 mm wall), in the slabs that are
+    # really cut when --pieces is given; holes shorten down to --min-pin-depth-mm first.
+    srcs = [trimesh.load(p) for p in a.pieces] if a.pieces else None
+    if srcs and len(srcs) != len(zs) - 1:
+        sys.exit('--pieces needs one file per section')
+    sec_src = (lambda i: srcs[i]) if srcs else (lambda i: mesh)
+    reach = a.pin_depth_mm + 1.2
     joints = []
     for k, z in enumerate(cuts):
         mask, mlo, other = section_raster(mesh, axis, z)
-        masks = half_masks(mask, mlo, other, half_axis, centre, gap) if a.halve else [mask]
-        for side, m in enumerate(masks):
-            spots, r = pin_spots(m, mlo, a.pins, need_r)
+        deep = {} if a.plan_only else deep_masks((sec_src(k), sec_src(k + 1)), axis, z, mlo, mask.shape, reach)
+        split_fn = (lambda f: [(m, mlo) for m in half_masks(f(mask), mlo, other, half_axis, centre, gap)]) if a.halve \
+            else (lambda f: [(f(mask), mlo)])
+        spots_l, rs, depth = deep_spots(split_fn, deep, a.pins, need_r, a.pin_depth_mm, a.min_pin_depth_mm)
+        for side, (spots, r) in enumerate(zip(spots_l, rs)):
             for p in spots:
                 c3 = np.zeros(3); c3[axis] = z; c3[other[0]], c3[other[1]] = p
-                joints.append(dict(kind='cross', cut=k + 1, side='LR'[side] if a.halve else '', axis=axis, at=c3.tolist()))
+                joints.append(dict(kind='cross', cut=k + 1, side='LR'[side] if a.halve else '', axis=axis, at=c3.tolist(), depth_mm=depth))
             if len(spots) < a.pins:
                 print(f'warning: cross cut {k + 1}{"LR"[side] if a.halve else ""}: only {len(spots)} pin(s) fit (max r {r:.1f} mm)')
     if a.halve:
@@ -183,10 +234,11 @@ def main():
             m = mask.copy()
             keep = (coord > zs[i] + a.pin_depth_mm + 2) & (coord < zs[i + 1] - a.pin_depth_mm - 2)
             idx = [slice(None)] * 2; idx[ka] = ~keep; m[tuple(idx)] = False
-            spots, r = pin_spots(m, mlo, a.pins, need_r)
+            deep = {} if a.plan_only else deep_masks((sec_src(i), sec_src(i)), half_axis, centre, mlo, mask.shape, reach)
+            (spots,), (r,), depth = deep_spots(lambda f: [(f(m), mlo)], deep, a.pins, need_r, a.pin_depth_mm, a.min_pin_depth_mm)
             for p in spots:
                 c3 = np.zeros(3); c3[half_axis] = centre; c3[other[0]], c3[other[1]] = p
-                joints.append(dict(kind='halves', section=i + 1, axis=half_axis, at=c3.tolist()))
+                joints.append(dict(kind='halves', section=i + 1, axis=half_axis, at=c3.tolist(), depth_mm=depth))
             if len(spots) < a.pins:
                 print(f'warning: halves of section {i + 1}: only {len(spots)} pin(s) fit (max r {r:.1f} mm)')
 
@@ -201,9 +253,6 @@ def main():
         return
 
     # ---- cut
-    srcs = [trimesh.load(p) for p in a.pieces] if a.pieces else None
-    if srcs and len(srcs) != len(zs) - 1:
-        sys.exit('--pieces needs one file per section')
     n = np.eye(3)[axis].tolist()
     parts = []                                   # (name, manifold)
     whole = None if srcs else to_manifold(mesh)
@@ -219,7 +268,7 @@ def main():
             parts += [(f'{i + 1}L', below), (f'{i + 1}R', above)]
         else:
             parts.append((f'{i + 1}', m))
-    holes = [cylinder(j['axis'], j['at'], r_hole, a.pin_depth_mm) for j in joints]
+    holes = [cylinder(j['axis'], j['at'], r_hole, j['depth_mm']) for j in joints]
     if holes:
         H = mf.Manifold.batch_boolean(holes, mf.OpType.Add) if hasattr(mf.Manifold, 'batch_boolean') else sum(holes[1:], holes[0])
         parts = [(nm, p - H) for nm, p in parts]
@@ -243,13 +292,17 @@ def main():
                             bounds_mm=t.bounds.round(1).tolist()))
             print(f"{tag:10s} {out[-1]['extents_mm']} watertight={out[-1]['watertight']} bodies={out[-1]['bodies']} "
                   f"{out[-1]['volume_cm3']} cm3" + (f'  (dropped {len(debris)} debris bodies)' if j == 0 and debris else ''))
-    pin_len = 2 * a.pin_depth_mm - 1.0
-    pin = trimesh.creation.cylinder(radius=a.pin_mm / 2, height=pin_len, sections=48)
-    pins = trimesh.util.concatenate([pin.copy().apply_translation([i % 10 * (a.pin_mm + 3), i // 10 * (a.pin_mm + 3), pin_len / 2])
-                                     for i in range(len(joints))])
+    # one pin per joint, 1 mm shorter than its two holes; pins of one length side by side
+    pin_lens = sorted(2 * j['depth_mm'] - 1.0 for j in joints)
+    pins = trimesh.util.concatenate([
+        trimesh.creation.cylinder(radius=a.pin_mm / 2, height=L, sections=48)
+        .apply_translation([i % 10 * (a.pin_mm + 3), i // 10 * (a.pin_mm + 3), L / 2])
+        for i, L in enumerate(pin_lens)])
+    pin_len = sorted(set(pin_lens))
     pins.export(f'{stem}-pins.stl')
     plan.update(parts=out, pin=dict(diameter_mm=a.pin_mm, hole_diameter_mm=round(2 * r_hole, 2),
-                                    depth_each_side_mm=a.pin_depth_mm, length_mm=pin_len, count=len(joints)),
+                                    depth_each_side_mm=sorted({j['depth_mm'] for j in joints}),
+                                    length_mm=pin_len, min_wall_mm=1.2, count=len(joints)),
                 reference=a.stl, rescale=a.rescale, pieces_from=a.pieces)
     json.dump(plan, open(f'{stem}-split.json', 'w'), indent=1)
     print(f'{len(joints)} pins -> {stem}-pins.stl')

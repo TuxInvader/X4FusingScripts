@@ -20,8 +20,8 @@ tools, and which stages are built.
 | 3 | fit components on hardpoints → assembled GLB | built (`tools/assemble.py`, `tools/render_preview.py`): **checkpoint, a human reviews it** |
 | 4 | fuse into one watertight solid at print scale | built (`tools/fuse.py`) |
 | 5 | print-scale fixes (thin features, specks) | built, inside `tools/fuse.py` (minimum wall, sheets → slabs, floaters dropped, sealed cavities filled) |
-| 6 | print prep: split + pins, cut in two for least support + pins, stand socket + stand | built (`tools/split.py`, `tools/halve.py`, `tools/stand.py`). Hollowing and drain holes: not built |
-| 7 | validation report | partly: every STL gets a JSON beside it (watertight, manifold, bodies, volume). No thin-wall map yet |
+| 6 | print prep: split + pins, cut in two for least support + pins, stand socket + stand; publish to `out/<ship>/` | built (`tools/split.py`, `tools/halve.py`, `tools/stand.py`, `tools/publish.py`). Hollowing and drain holes: not built |
+| 7 | validation report | every STL gets a JSON beside it (watertight, manifold, bodies, volume); thin-part map + thickening: `tools/thin.py` |
 
 Update this table when a stage lands.
 
@@ -38,7 +38,11 @@ X4/
                        (meshes as DAE); a cache, git-ignored: Egosoft's content, never share it
   tools/               pipeline scripts (see section 5)
   ships/<name>.json    per-ship config: fit-out, what to leave off
-  out/<name>/          results: every revision is a new file (-v1, -v2, ...), never overwritten
+  out/<name>/          printable results only: STLs + their JSON reports, copied there by
+                       tools/publish.py (checked watertight, 1 body; never overwritten)
+  out/scratch/<name>/  the build area: assemblies, solids, slabs, previews, renders, maps,
+                       experiments. Every revision is a new file (-v1, -v2, ...). Tools never
+                       overwrite and never delete; the owner clears scratch by hand
 ```
 
 Run everything with `venv/bin/python` from `X4/`. Set the venv up once:
@@ -199,7 +203,7 @@ suspect the connection's `parent=` chain first.
    connections to leave empty, and per-component node exclusions. Start a
    `ships/<name>.md` beside it for the ship's notes (section 6).
 3. **Assemble:** `tools/assemble.py ships/<name>.json`, which writes
-   `out/<name>/<name>-assembly-vN.glb` (every part a separate, named node:
+   `out/scratch/<name>/<name>-assembly-vN.glb` (every part a separate, named node:
    `<connection>|<component>|<part>`) and a `.json` report: triangles kept and
    dropped per rule, and for every fitted component its distance from the hull and
    the angle between its up axis and the hull normal (a mounting sanity check: a
@@ -215,9 +219,9 @@ suspect the connection's `parent=` chain first.
    COLLADA importer was removed in 5.0, so DAEs cannot be opened there directly.
    Colours: hull grey, main weapons red, turrets orange, shields blue,
    engines green, other purple.
-5. **Fuse** at the chosen scale (section 4), **split** if the print is bigger than
-   the bed, render the parts, and check each part's JSON: `watertight: true`,
-   `bodies: 1`, `nonmanifold_edges: 0`.
+5. **Fuse** at the chosen scale (section 4) into `out/scratch/<name>/`, **split** if the
+   print is bigger than the bed, render the parts, and check each part's JSON:
+   `watertight: true`, `bodies: 1`, `nonmanifold_edges: 0`.
 6. **Print prep** (section 4):
    - **To slice a ship for printing** (the usual way): `tools/halve.py` on
      the one-piece solid (or on its `-socket` version when a stand is wanted). It makes
@@ -228,7 +232,25 @@ suspect the connection's `parent=` chain first.
      at the alternatives in the JSON and choose one (`--axis`/`--at-mm`) before printing.
    - **Bigger than one bed** even as two pieces: `tools/split.py` (sections + halves).
    - **Stand:** `tools/stand.py`, run *before* halve.py so the socket goes into a piece.
+   - **Pins:** check in the JSON that every joint got its pins and how deep the holes are
+     (`depth_each_side_mm`; both tools shorten holes to fit, down to 5 mm). Holes keep
+     ≥ 1.2 mm of wall along their whole depth.
+   - **Thin parts:** `tools/thin.py` maps what is under a target thickness. Use its
+     `--thicken` only on boxed areas of free-standing plates, and check close-ups.
    - Every run writes new file names (`-v2`, …). Never delete or overwrite anything.
+7. **Publish.** Everything above happens in `out/scratch/<ship>/`: `assemble.py` writes
+   there, and every other tool writes beside its input, so always run them on files in
+   scratch (never on `out/<ship>/`, or the outputs land among the print files). When the
+   pieces are checked, copy them to `out/<ship>/`:
+   ```sh
+   S=out/scratch/<ship>/<stem>
+   venv/bin/python tools/publish.py $S-A.stl $S-B.stl $S-pins.stl $S-halve.json            # halve.py
+   venv/bin/python tools/publish.py $S-part*.stl $S-pins.stl $S-split.json                  # split.py
+   ```
+   It refuses an STL that isn't watertight with one body (a `-pins.stl` may hold several
+   pins) and anything already in `out/<ship>/`. `out/<ship>/` then holds only what is to
+   be printed: no previews, renders, slabs or experiments. Superseded print files go
+   back to scratch (moved, not deleted), and `ships/<name>.md` says which are current.
 
 ---
 
@@ -313,19 +335,27 @@ points, out-of-memory killed at 21.9 GB. Sampling is now chunked and limited to 
 - Pins: `--pins` per joint (per half on cross joints), blind holes
   `--pin-mm + 2×clearance` wide and `--pin-depth-mm` deep in both faces; `pins.stl`
   has the matching pins (or use rod / filament). Booleans are exact (manifold3d).
+  - Pin room is checked **along the whole hole depth** (every section to depth + 1.2 mm
+    into each piece must hold the hole with ≥ 1.2 mm of wall), in the `--pieces` slabs
+    that are really cut. If the pins don't fit, holes shorten (to `--min-pin-depth-mm`,
+    5) first. Each joint's depth is in `-split.json`; each pin is 1 mm shorter than its
+    two holes.
+  - The first version checked only the cut face: on the Hyperion 1:700 v8 one halving
+    pin broke out through the side of part 3. `--plan-only` still checks only the face.
 - Plan big prints from a small reference solid: `--rescale` + `--plan-only` gives the
   `--clip-mm` ranges for `fuse.py`; then run again with `--pieces`.
 
 ```sh
 cd X4    # the repo root
-G=out/hyperion/hyperion-assembly-v6.glb
+G=out/scratch/hyperion/hyperion-assembly-v6.glb
 # one piece, fits the bed
-venv/bin/python tools/fuse.py $G --scale 2100 --voxel-mm 0.15 --min-thick-mm 0.8 -o out/hyperion/hyperion-solid-v7-1to2100.stl
+venv/bin/python tools/fuse.py $G --scale 2100 --voxel-mm 0.15 --min-thick-mm 0.8 -o out/scratch/hyperion/hyperion-solid-v7-1to2100.stl
 # big: plan, fuse each section, cut + halve + pins
-venv/bin/python tools/split.py out/hyperion/hyperion-solid-v7-1to2100.stl --rescale 3 --parts 3 --halve --plan-only
+venv/bin/python tools/split.py out/scratch/hyperion/hyperion-solid-v7-1to2100.stl --rescale 3 --parts 3 --halve --plan-only
 venv/bin/python tools/fuse.py $G --scale 700 --voxel-mm 0.33 --min-thick-mm 0.8 --clip-mm 0 264.44 -o <stem>-slab1.stl   # ... per clip range
-venv/bin/python tools/split.py out/hyperion/hyperion-solid-v7-1to2100.stl --rescale 3 --parts 3 --halve \
-    --pieces <stem>-slab1.stl <stem>-slab2.stl <stem>-slab3.stl -o <stem>
+venv/bin/python tools/split.py out/scratch/hyperion/hyperion-solid-v7-1to2100.stl --rescale 3 --parts 3 --halve \
+    --pieces <stem>-slab1.stl <stem>-slab2.stl <stem>-slab3.stl -o <stem>-v2   # new stem each run
+venv/bin/python tools/publish.py <stem>-v2-part*.stl <stem>-v2-pins.stl <stem>-v2-split.json
 ```
 
 ### `tools/halve.py`: cut in two where it prints with the least support
@@ -356,13 +386,55 @@ Standing a ship on end leaves the hull nearly vertical, so it needs little suppo
   Pins go only in the main region. `--axis z --at-mm P` forces a cut.
 - Outputs: `<stem>-A.stl` / `-B.stl` are **already in print pose**: cut face on Z = 0,
   with blind pin holes in it (same as split.py: Ø pin + 2×clearance, `--pin-depth-mm`
-  each side). There's also `-pins.stl`, `-preview-A/B.stl` (model pose, pulled 10 mm
+  each side, room checked along the whole depth, shortened down to
+  `--min-pin-depth-mm` 5 before the cut is ranked as lacking pins; the Hyperion's
+  holes are 6 mm). There's also `-pins.stl`, `-preview-A/B.stl` (model pose, pulled 10 mm
   apart; previews only) and `-halve.json`, which holds the cut, its clean window, the
   uncut support area for each pose, the alternatives and the per-piece checks. **The
   tool refuses to overwrite an existing stem: pass a new `-o …-v2`.**
 
 Worked example (where the Hyperion was cut, and why the feature check exists):
 `ships/hyperion.md`.
+
+### `tools/thin.py`: find thin parts, thicken them
+
+Use it on any print STL (a whole solid, a halve.py piece, a split.py part). fuse.py only
+grows free-standing parts to `--min-thick-mm` (0.8 mm), which can still be fragile.
+The Hyperion's tail plates ("rear petals") came out about 0.85 mm at 1:2100.
+
+- **Measure:** thickness is taken on the medial surface (the middle of each plate,
+  the axis of each rod). Exact distance to the mesh plus a tent fit across the plate
+  makes it accurate to a few hundredths of a mm. Thin points are grouped into regions,
+  each listed with its area, min/p10/median thickness and bbox (`-thin.json`), plus a
+  map `-thin-map.glb` (render it with `render_preview.py`; Blender can't read `/tmp`).
+  Colours: free-standing red (< 60 % of target) / orange (< target), relief blue, grey OK.
+- **Free-standing vs relief:** relief = thick bulk directly *across* the plate, within
+  `--relief-gap` (3) targets of its faces along its normal (strips, lips, overlays lying
+  on the hull or just off it).
+  An earlier version also counted bulk further *along* the part, and called the shield
+  rings relief because of their own thicker joints.
+- **Thicken** (`--thicken`, free-standing regions only unless `--regions` / `--include-relief`):
+  each face of a thin part is **offset** outward by (target − local thickness)/2, from the
+  exact signed distance, then unioned exactly (manifold3d). Trapped air specks are filled
+  and floating specks < 1 mm³ dropped. **Don't use balls swept along the medial points**:
+  the medial points are scattered, and v1 came out covered in blobs and sausages.
+- `--box X0 X1 Y0 Y1 Z0 Z1` (mm, the STL's frame) limits it to one area and allows a
+  finer `--voxel-mm` (0.1). Whole piece at 0.15 mm: ~1 min, 4–7 GB. Group distance is
+  max(2 voxels, target/4): at 2 voxels, fine grids split every plate into specks.
+- Local thickness for the offset is the median of medial points within target/2, and
+  only the thin part's own faces grow (not other surfaces within reach); without these
+  the result beaded. `--exclude-box` (repeatable) skips regions centred in a box.
+- Never overwrites: pass a new `-o`.
+
+**Limits (read before using `--thicken`).** It works on boxed free-standing plates:
+Hyperion v7 tilt15 piece B, rear (box z 140–230 in print pose), 1.2 mm: 19 regions,
++0.3 cm³, watertight, 1 body, re-measured 1.19–1.20 mm, clean close-ups
+(`out/scratch/hyperion/…-B-rear-v3-thick1.2.stl`). On the **whole hull** at 1.4 mm it
+failed: the rails round the dock doors beaded, and the overlay panels on the tail
+(a small gap over the hull, so not seen as relief) came out with melted edges, even
+after the median / own-faces / relief-gap fixes (`…-socket-tilt15-v3-tailcrop-*.png`
+against `…-orig-tailcrop-*.png`, in scratch). For a thicker minimum wall on a whole
+ship, re-fuse with a higher `fuse.py --min-thick-mm`, which knows the original parts.
 
 ### `tools/stand.py`: display stand
 
@@ -383,8 +455,8 @@ the peg seats. The stand: Ø`--base-mm` disc, rod with a cone foot, hex peg
 `<solid>-stand[-tiltT].json`. Print the stand base-down. `render_preview.py` imports
 STLs as Y-up, so previews come out upright.
 
-Not built yet: hollowing + drain holes (resin), a thin-wall map, choosing the print
-orientation.
+Not built yet: hollowing + drain holes (resin), choosing the print orientation (halve.py
+chooses it for its two pieces). The thin-wall map is `thin.py`.
 
 ---
 
@@ -400,18 +472,20 @@ orientation.
 | `tools/assemble.py ships/<name>.json [-o out.glb]` | stage 3: ship + fit-out → assembled GLB + report |
 | `tools/render_preview.py` (Blender) | five orthographic views of a GLB, or of STLs (comma-separated, one colour per part), as PNGs (`front34 rear34 top side below`) |
 | `tools/fuse.py <assembly.glb> --scale N` | stages 4–5: one watertight solid at 1:N, STL in mm + JSON report (section 4) |
-| `tools/split.py <solid.stl> --parts N [--halve]` | stage 6: bed-sized parts with pin holes + `pins.stl` (section 4) |
-| `tools/halve.py <solid.stl> [-o stem]` | stage 6: best single cut for printing with the least support, both pieces standing on the cut, pins (section 4) |
+| `tools/split.py <solid.stl> --parts N [--halve] [--pieces …]` | stage 6: bed-sized parts with pin holes (room checked along their depth) + `pins.stl` (section 4) |
+| `tools/halve.py <solid.stl> [-o stem] [--pin-depth-mm 8 --min-pin-depth-mm 5]` | stage 6: best single cut for printing with the least support, both pieces standing on the cut, pins with room checked along their depth (section 4) |
+| `tools/thin.py <solid.stl> --target-mm T [--box …] [--relief-gap 3] [--thicken [--regions …] [--exclude-box …]]` | stage 7: map of thin parts (free-standing vs relief), and thickening of the free-standing ones to T (section 4) |
+| `tools/publish.py <file> … [--ship NAME] [--dry-run]` | last step: copy finished print files from `out/scratch/<ship>/` to `out/<ship>/`; STLs must be watertight, 1 body (`-pins.stl`: each pin); never overwrites |
 | `tools/stand.py <solid.stl> [--tilt-deg 15 --hex-mm 6 --depth-mm 10 --height-mm 60 --base-mm 90]` | stage 6: hex socket in the belly + matching stand (section 4) |
 
 ```sh
 cd X4    # the repo root
 venv/bin/python tools/extract.py ships/hyperion.json                     # game files -> gamecache/ (meshes as DAE)
 venv/bin/python tools/dae_tree.py gamecache/<path>/<component>.dae      # what parts / connections exist
-venv/bin/python tools/assemble.py ships/hyperion.json                    # -> out/hyperion/hyperion-assembly-vN.glb + .json
+venv/bin/python tools/assemble.py ships/hyperion.json                    # -> out/scratch/hyperion/hyperion-assembly-vN.glb + .json
 blender --background --factory-startup \
     --python "$PWD/tools/render_preview.py" -- \
-    "$PWD/out/hyperion/hyperion-assembly-vN.glb" "$PWD/out/hyperion/hyperion-assembly-vN" 1000
+    "$PWD/out/scratch/hyperion/hyperion-assembly-vN.glb" "$PWD/out/scratch/hyperion/hyperion-assembly-vN" 1000
 # Flatpak Blender: `flatpak run org.blender.Blender` in place of `blender`
 ```
 
@@ -435,7 +509,8 @@ that group (sorted by name) are filled. The game picks at random, so pin them in
 ## 6. Ship notes
 
 Each ship has its own notes beside its config: fit-out decisions, quirks found while
-assembling it, and which revisions in `out/<name>/` are current.
+assembling it, and which revisions in `out/<name>/` are current (and what in
+`out/scratch/<name>/` they came from).
 
 | ship | notes | state |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 Configs: `raptor.json`. The process and tools are in [`../README.md`](../README.md); this file
 keeps what is particular to this ship: its fit-out, quirks, and which revisions in
-`out/raptor/` are current.
+`out/scratch/raptor/` (builds) are current. Nothing is published to `out/raptor/` (print files) yet.
 
 ## Notes
 
@@ -25,9 +25,9 @@ keeps what is particular to this ship: its fit-out, quirks, and which revisions 
   into beads on the hull (seen in Blender against in-game shots, `ships/raptor/*.png`).
   They are dropped by default since 2026-12-18 (on every ship): the hull's 7,418 tris plus
   the turrets', engine's and XL shield's.
-  **Assembly v2 (`out/raptor/raptor-assembly-v2.glb`) is current** (v1, with the cards, was deleted).
-  Close-ups with the cards in red: `out/raptor/check-alpha-cards/`.
-- **Trial fuse of v2: `out/raptor/raptor-solid-v2-1to12500.stl`** (same settings as v1):
+  **Assembly v2 (`out/scratch/raptor/raptor-assembly-v2.glb`) is current** (v1, with the cards, was deleted).
+  Close-ups with the cards in red: `out/scratch/raptor/check-alpha-cards/`.
+- **Trial fuse of v2: `out/scratch/raptor/raptor-solid-v2-1to12500.stl`** (same settings as v1):
   48 × 24 × 250 mm, 34.7 cm³ (v1 36.3), 2.0M faces, watertight, 1 body, 9 min. The deck
   plating comes out flat with its seams in relief; v1's lumps where the cards were grown
   to the minimum wall are gone (`check-alpha-cards/raptor-solid-v{1,2}-1to12500-closeup-*.png`).
