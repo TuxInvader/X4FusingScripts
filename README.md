@@ -16,6 +16,12 @@
 - **What the tools make is for your personal, non-commercial use.** It is derived from
   Egosoft's models: don't upload or share the files (GLB, STL, 3MF, ...) and don't sell
   prints, models or print services. Don't use Egosoft or X logos.
+- **Egosoft's answer** (Egosoft forum, December 2026), when asked about this project:
+  sharing the scripts is fine as long as they contain no original Egosoft assets and
+  users get the assets from their own legitimately acquired copy of X4; using the tools
+  for personal, non-commercial 3D printing is fine; **redistributing model files obtained
+  from the original game assets, and commercialising them, is not permitted.** Their
+  fan content policy applies.
 - **Free of charge**, now and always. Egosoft may change or revoke permission for fan
   projects at any time; if this project ever conflicts with their policy, the policy wins.
 - Official sites: [Egosoft](https://www.egosoft.com), [X4: Foundations](https://www.egosoft.com/games/x4/info_en.php),
