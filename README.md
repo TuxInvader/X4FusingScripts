@@ -1,4 +1,28 @@
-# X4 ships → 3D-printable models
+# 3D-print pipeline for X4: Foundations ships (unofficial fan project)
+
+> **This is an unofficial fan project.** It is not affiliated with, endorsed, or supported by Egosoft. Egosoft assumes no technical support or liability (e.g., for corrupted save games). Use at your own risk. All names, trademarks, and content related to X4: Foundations are the property of Egosoft or their respective owners.
+
+**What you need, and the terms of use** (they follow Egosoft's
+[fan policy](https://www.egosoft.com/community/fanpolicy_en.php)):
+
+- **Your own, legally bought copy of [X4: Foundations](https://www.egosoft.com/games/x4/info_en.php)**
+  ([Steam](https://store.steampowered.com/app/392160/X4_Foundations/),
+  [GOG](https://www.gog.com/game/x4_foundations)), plus the expansion or DLC for any ship
+  that comes from one. The tools read the game files from your own install and build
+  everything on your own machine.
+- **This repository holds no Egosoft content**: no game files, models, textures or
+  images, only scripts and documentation. `gamecache/` (extracted game files) and `out/`
+  (assemblies, solids, STLs) are git-ignored. Never commit them.
+- **What the tools make is for your personal, non-commercial use.** It is derived from
+  Egosoft's models: don't upload or share the files (GLB, STL, 3MF, ...) and don't sell
+  prints, models or print services. Don't use Egosoft or X logos.
+- **Free of charge**, now and always. Egosoft may change or revoke permission for fan
+  projects at any time; if this project ever conflicts with their policy, the policy wins.
+- Official sites: [Egosoft](https://www.egosoft.com), [X4: Foundations](https://www.egosoft.com/games/x4/info_en.php),
+  [Egosoft forum](https://forum.egosoft.com/viewforum.php?f=152&language=en),
+  [Egosoft wiki](https://wiki.egosoft.com), [fan policy](https://www.egosoft.com/community/fanpolicy_en.php).
+
+---
 
 A repeatable pipeline that turns any ship from *X4: Foundations* into a model you can
 print: one watertight solid at print scale. The Hyperion

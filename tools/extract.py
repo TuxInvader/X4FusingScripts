@@ -17,13 +17,20 @@ collision meshes to the DAE. Nothing in the cache is overwritten: a file that is
 there is kept, and one that now differs from the game's copy (a game update) is reported.
 Start a fresh cache (--cache gamecache-<date>) to pick such changes up.
 
-The X4 folder: --x4, else $X4_GAME_DIR, else the usual Steam library spots.
+The X4 folder: --x4, else $X4_GAME_DIR, else the usual Steam library spots. It must be your
+own, legally bought copy; what is extracted stays on your machine (gamecache/ is
+git-ignored) and is for personal, non-commercial use only: never share it.
+
+This is an unofficial fan project. It is not affiliated with, endorsed, or supported by Egosoft. Egosoft assumes no technical support or liability (e.g., for corrupted save games). Use at your own risk. All names, trademarks, and content related to X4: Foundations are the property of Egosoft or their respective owners.
+Fan policy: https://www.egosoft.com/community/fanpolicy_en.php
 """
 import os, sys, json, argparse
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import x4assets as xa
+import x4assets as xa  # noqa: E402
+
+DISCLAIMER = ('This is an unofficial fan project. It is not affiliated with, endorsed, or supported by Egosoft. Egosoft assumes no technical support or liability (e.g., for corrupted save games). Use at your own risk. All names, trademarks, and content related to X4: Foundations are the property of Egosoft or their respective owners.')
 import x4cat
 import xmf
 import assemble
@@ -92,7 +99,8 @@ class GameIndex(xa.Index):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0],
+                                 epilog=DISCLAIMER + ' Fan policy: https://www.egosoft.com/community/fanpolicy_en.php')
     ap.add_argument('what', nargs='+', help='ship config .json, or a macro/component name')
     ap.add_argument('--x4', help='X4 install folder (holds 01.cat ...)')
     ap.add_argument('--cache', default=xa.DEFAULT_GAME, help='where to put the files (default gamecache/)')
