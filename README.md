@@ -516,7 +516,7 @@ assembling it, and which revisions in `out/<name>/` are current (and what in
 | --- | --- | --- |
 | Hyperion (`ship_par_l_expeditionary_01`) | [`ships/hyperion.md`](ships/hyperion.md) | print files made |
 | Astrid (`ship_gen_m_yacht_01`) | [`ships/astrid.md`](ships/astrid.md) | assembled, 4 poses |
-| Xperimental Shuttle (`ship_ter_s_xperimental_01`) | [`ships/xperimental.md`](ships/xperimental.md) | assembled |
+| Xperimental Shuttle (`ship_ter_s_xperimental_01`) | [`ships/xperimental.md`](ships/xperimental.md) | print file made (1:200, one piece) |
 | Raptor (`ship_spl_xl_carrier_01`) | [`ships/raptor.md`](ships/raptor.md) | assembled, trial fuse |
 | Xenon CPU ship (`ship_xen_xl_mothership_01`) | [`ships/xenon-cpu.md`](ships/xenon-cpu.md) | measured only |
 

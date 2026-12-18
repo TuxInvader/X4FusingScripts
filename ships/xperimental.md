@@ -2,7 +2,7 @@
 
 Configs: `xperimental.json`. The process and tools are in [`../README.md`](../README.md); this file
 keeps what is particular to this ship: its fit-out, quirks, and which revisions in
-`out/scratch/xperimental/` (builds) are current. Nothing is published to `out/xperimental/` (print files) yet.
+`out/xperimental/` (print files) and `out/scratch/xperimental/` (builds) are current.
 
 ## Notes
 
@@ -18,3 +18,16 @@ keeps what is particular to this ship: its fit-out, quirks, and which revisions 
   hull detail turned 90° (v1 also has the light beam); both were deleted on 2026-12-18.
 - Animation states in its ANI: `landinggears_*`, `dockingbay_*` (side hatches),
   `cockpit_*` (elevator hatch + nose gear doors + light cone), `doors_*`.
+
+## Current files (2026-12-18)
+
+- **To print, in `out/xperimental/`: `xperimental-solid-v1-1to200.stl`** (+ `.json`), one
+  piece. 1:200 from assembly v3, 0.15 mm voxels, 0.8 mm min wall: 151 × 28 × 152 mm,
+  69.1 cm³, 2.0M faces, watertight, 1 body, ~3 min, 11 GB RAM. At 1:2100 it would be only
+  14 × 3 × 14 mm, so it gets its own scale.
+- **Print it whole, standing on end** (it fits the bed): nose end down needs ~10.3 cm² of
+  support (gun barrels and fin tips on the bed); engines down ~12.6 cm² (sturdier footing).
+  Lying flat needs ~93 cm².
+- **Not halved:** `halve.py`'s best cut (z = −36.58, taking off the front fins + guns, 5.6 cm³)
+  only brings support to 9.6 cm², and its 2.9 cm² joint fits only one pin. Outputs in scratch
+  (`…-1to200-halved-*`), not for printing. Renders `…-1to200-*.png` (scratch).
