@@ -73,11 +73,11 @@ libigl, scikit-image, fast-simplification, pymeshfix (`fuse.py`); manifold3d, sh
   `gamecache/` (the Hyperion: 151 files, 26 MB, about 1 s), mirroring the catalog paths.
   It never overwrites: after a game update it lists the cached files that changed and
   keeps them. Use a fresh `--cache` folder to take the new versions.
-- Until 2026-12-18 the pipeline used `X4_v9/`, the whole game extracted with Egosoft's
-  tools (58 GB, now at `../X4_v9`, kept as a reference). About 0.6 % of its files
-  (18 of a 3,000-file sample) are an **older** copy than the game uses: the `01.cat`
-  version where `05.cat` overrides it (e.g. `ship_par_s_fighter_02.xml`, whose lights
-  changed). `gamecache/` follows the catalog order, so it has the current ones.
+- Until 2026-12-18 the pipeline used a full extraction made with Egosoft's tools (58 GB,
+  since deleted). Watch out for that route: about 0.6 % of its files (18 of a 3,000-file
+  sample) were an **older** copy than the game uses, the `01.cat` version where `05.cat`
+  overrides it (e.g. `ship_par_s_fighter_02.xml`, whose lights changed). `gamecache/`
+  follows the catalog order, so it has the current ones.
 - Why not shrink-wrap the model instead? Alpha wrapping was tried first and loses
   detail: wrapping only from the outside fills every recess, and at alpha 0.1 % it's
   very slow.
@@ -159,7 +159,11 @@ What to keep for printing (defaults in `tools/x4assets.py`, overridable per ship
   `collisiononly*`, `*dockingpos*`
 - drop overlay materials: `decal`, `logo`, `tailnumber`, `billboard`,
   `gradient_colour`/`gradientcolour` (light glows), `engine_fx`,
-  `cockpitglassinside`
+  `cockpitglassinside`, `lightcone`, and **`alphatexture`**: cut-out cards, of which the
+  game draws only the texture's opaque pixels (railings, gratings, antennas). On the Raptor
+  they stand as large plates on the hull that the game never shows, and fusing turns them
+  into beads. On the Hyperion they're tiny trim (rims, edge strips), likely too small to
+  print. To keep them on a ship: `"include_materials": {"*": ["*alphatexture*"]}`
 - drop parts whose connection in the component XML is tagged `geometryinvisible`
   (pivots and placeholders the game never draws, e.g. the Hyperion's `anim_hatch`).
   `assemble.py` reads this from the XML
@@ -314,13 +318,13 @@ points, out-of-memory killed at 21.9 GB. Sampling is now chunked and limited to 
 
 ```sh
 cd X4    # the repo root
-G=out/hyperion/hyperion-assembly-v4.glb
+G=out/hyperion/hyperion-assembly-v6.glb
 # one piece, fits the bed
-venv/bin/python tools/fuse.py $G --scale 2100 --voxel-mm 0.15 --min-thick-mm 0.8 -o out/hyperion/hyperion-solid-v3-1to2100.stl
+venv/bin/python tools/fuse.py $G --scale 2100 --voxel-mm 0.15 --min-thick-mm 0.8 -o out/hyperion/hyperion-solid-v7-1to2100.stl
 # big: plan, fuse each section, cut + halve + pins
-venv/bin/python tools/split.py out/hyperion/hyperion-solid-v3-1to2100.stl --rescale 3 --parts 3 --halve --plan-only
+venv/bin/python tools/split.py out/hyperion/hyperion-solid-v7-1to2100.stl --rescale 3 --parts 3 --halve --plan-only
 venv/bin/python tools/fuse.py $G --scale 700 --voxel-mm 0.33 --min-thick-mm 0.8 --clip-mm 0 264.44 -o <stem>-slab1.stl   # ... per clip range
-venv/bin/python tools/split.py out/hyperion/hyperion-solid-v3-1to2100.stl --rescale 3 --parts 3 --halve \
+venv/bin/python tools/split.py out/hyperion/hyperion-solid-v7-1to2100.stl --rescale 3 --parts 3 --halve \
     --pieces <stem>-slab1.stl <stem>-slab2.stl <stem>-slab3.stl -o <stem>
 ```
 
@@ -416,7 +420,9 @@ blender --background --factory-startup \
 overrides the loadout), `empty` (connections left bare), `macro_connections`
 (connection → true to include a part the ship macro fixes, e.g. the dock area),
 `exclude_parts` / `include_parts` (component → part-name globs, overriding the
-default rules), `only_parts` (component → globs: keep nothing else of it), `animations` (`"ship"` or a
+default rules), `exclude_materials` / `include_materials` (component glob, `"*"` for
+all → material globs to drop, or to keep despite the default rules, e.g.
+`{"*": ["*alphatexture*"]}`), `only_parts` (component → globs: keep nothing else of it), `animations` (`"ship"` or a
 component name → an animation state name, or a list of them: each part that animation moves is
 posed at its last keyframe, read from the component's `<component>_data.ani`; e.g.
 `turrethatch_active`, `turret_active`. The state names are in the component XML's

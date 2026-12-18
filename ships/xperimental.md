@@ -15,6 +15,6 @@ keeps what is particular to this ship: its fit-out, quirks, and which revisions 
   `*lightcone*` is now a dropped overlay material.
 - It is the ship that showed the converter dropping part rotations (README section 2):
   **`out/xperimental/xperimental-assembly-v3.glb`** is the first correct one. v1/v2 have the
-  hull detail turned 90° (v1 also has the light beam).
+  hull detail turned 90° (v1 also has the light beam); both were deleted on 2026-12-18.
 - Animation states in its ANI: `landinggears_*`, `dockingbay_*` (side hatches),
   `cockpit_*` (elevator hatch + nose gear doors + light cone), `doors_*`.

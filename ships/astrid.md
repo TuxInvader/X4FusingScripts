@@ -28,6 +28,8 @@ keeps what is particular to this ship: its fit-out, quirks, and which revisions 
     stowed under closed hatches; in the game they retract when landing),
     **`out/astrid/astrid-landed-stowed-assembly-v2.glb`**. Feet at y = −11.00 / −10.99.
     (v1 lacks the XML part rotations.)
+  - The older revisions named here were deleted on 2026-12-18; only the current ones are in
+    `out/astrid/` (without preview renders: make new ones with `render_preview.py`).
 - The full walkable interior (pool, bar, atrium, …) is in the hull DAE. It's sealed, so fuse.py
   fills it.
 - Landing gear is retracted at rest. Other animation states in the ship ANI: `cockpit_*`,

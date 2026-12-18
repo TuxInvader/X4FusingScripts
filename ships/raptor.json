@@ -1,7 +1,7 @@
 {
   "name": "raptor",
   "ship_macro": "ship_spl_xl_carrier_01_a_macro",
-  "notes": "Raptor, Split carrier (ego_dlc_split). Fit-out: loadout build_split_raptor (extensions/ego_dlc_split/libraries/loadouts.xml). Groups with exact=n fill the first n connections by name (the game picks at random).",
+  "notes": "Raptor, Split carrier (ego_dlc_split). Fit-out: loadout build_split_raptor (extensions/ego_dlc_split/libraries/loadouts.xml). Groups with exact=n fill the first n connections by name (the game picks at random). Its alpha-texture cards (dropped by default) stood as plates on the hull and beaded when fused.",
   "loadout": "build_split_raptor",
   "fit": {},
   "empty": [],

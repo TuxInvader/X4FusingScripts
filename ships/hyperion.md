@@ -4,7 +4,7 @@ Configs: `hyperion.json`. The process and tools are in [`../README.md`](../READM
 keeps what is particular to this ship: its fit-out, quirks, and which revisions in
 `out/hyperion/` are current.
 
-## Notes
+## Fit-out
 
 - Game default loadout: `story_hyperion_reward_special`
   (`extensions/ego_dlc_mini_01/libraries/loadouts.xml`): engine
@@ -12,53 +12,75 @@ keeps what is particular to this ship: its fit-out, quirks, and which revisions 
   (`con_weapon_01-06`), large shield `shield_par_l_standard_01_mk2`, 7× medium shield
   `shield_par_m_standard_02_mk2`, 8× turret `turret_par_m_beam_02_mk1`.
 - `ships/hyperion.json`: the same, except the medium shields are **Argon
-  `shield_arg_m_standard_01_mk2` on all 7 slots** (from assembly v3). The large engine is fitted **without its fins**: `detail_xl_flap01/02`, the two animated look-at flaps at x = ±19.5.
+  `shield_arg_m_standard_01_mk2` on all 7 slots**. The large engine is fitted **without its
+  fins**: `detail_xl_flap01/02`, the two animated look-at flaps at x = ±19.5.
 - The dock area (`dockarea_par_l_expeditionary_01`, fixed by the macro) is the hangar
   interior behind an opening in the top of the hull. Its bay doors,
-  `anim_dockbay_wingB/F/L/R`, close that opening: from assembly v4 the dock area is
-  fitted with `only_parts` = those four (its other 60+ parts are interior).
-- Assembly v4 (`out/hyperion/hyperion-assembly-v4.glb`) = v3 + dock bay doors:
-  447k tris, 110 part nodes.
-- **Current print files (2026-12-17)**, from assembly v4, 0.8 mm min wall (FDM):
-  - `out/hyperion/hyperion-solid-v5-1to2100.stl`: one piece, 102 × 42 × 257 mm,
-    120 cm³, watertight, 1 body. Previews `…-v5-1to2100-*.png`.
-    **With stand socket: `…-v5-1to2100-socket.stl`** (hex 6 mm × 10 mm deep at
-    z = −13 mm, 9 mm behind the centre of mass, 30 mm of material above) +
-    `…-v5-1to2100-stand.stl` (Ø90 base, Ø10 rod, belly 60 mm above the base top,
-    90 × 90 × 75 mm). Preview: `…-v5-1to2100-on-stand-*.png`.
-    **Tilted 15° nose-up: `…-v5-1to2100-socket-tilt15.stl` + `…-stand-tilt15.stl`**
-    (same stand dimensions; centre of mass 9 mm off the rod axis, tail 46 mm above
-    the base). Preview: `…-v5-1to2100-on-stand-tilt15-*.png`.
-  - **Cut in two for printing upright: `…-v5-1to2100-halved-A.stl`** (gun ring + blades,
-    51 × 31 × 32 mm) **+ `…-halved-B.stl`** (the rest with the shield rings whole,
-    102 × 43 × 226 mm tall). Cut at z = −63.13. Both are in print pose, cut face down,
-    watertight with 1 body, one solid cut face each. 2 pins Ø4 × 15 mm (`…-halved-pins.stl`).
-    Support 4.5 cm² in total. Preview: `…-halved-preview-*.png`, `…-halved-A-*.png`. Made
-    from the plain v5.
-  - **The same with the stand socket: `…-v5-1to2100-socket-halved-v2-{A,B,pins}.stl`**
-    (from `…-socket.stl`, flat stand). Same cut z = −63.13; the socket is in B, the 6 mm
-    hex prints sideways (it bridges). Support 4.7 cm². Use it with `…-stand.stl`.
-  - `out/hyperion/hyperion-solid-v6-1to700-part{1L,1R,2L,2R,3L,3R}.stl`: 1:700,
-    772 mm long, 3 sections (263.7 / 245.3 / 263.2 mm) × halves on the X = 0
-    plane, each watertight with 1 body, each fits the 270 × 270 × 256 bed lying on
-    its flat half face. Plus `part3L-loose1` / `part3R-loose1` (a 66 mm strut each
-    side that joins the hull only across cut 2: glue onto 2L / 2R) and
-    `…-pins.stl` (14 pins, Ø4 × 15 mm; holes Ø4.3 × 8 mm deep each side).
-    Cut plan + per-part numbers in `…-v6-1to700-split.json`.
-  - Older revisions (solid v1–v4, 1:700 v5) are kept. v2 is terraced, v3/v4 have
-    edge lips: don't print them.
-- Hull lod0 is ~114k tris (`part_main`) + ~15k (`detail_s_main`).
-- Assembly v3 (`out/hyperion/hyperion-assembly-v3.glb`) = v2 + the two shields: 445k tris,
-  106 part nodes. v2 notes:
-- Assembly v2 (`out/hyperion/hyperion-assembly-v2.glb`): 438k tris in 100 part nodes,
-  214 × 88 × 540 m (x × y × z). Engine without fins: 11.6k tris. Each main battery gun: 37k tris.
-  It's heavy for its size, with fine barrel detail that will matter at print scale.
+  `anim_dockbay_wingB/F/L/R`, close that opening, so the dock area is fitted with
+  `only_parts` = those four (its other 60+ parts are interior).
+- Alpha-texture cards (dropped by default): 3,818 tris on the hull, 556 on the engine, 4 on
+  the large shield. Here they're tiny trim (rims round the deck openings, edge strips on the
+  spine and nose: `out/hyperion/check-alpha-cards/closeup-*.png`), likely unprintable; some
+  hung 2.2 m below the belly. To bring them back, add
+  `"include_materials": {"*": ["*alphatexture*"]}` to `hyperion.json`. At 1:2100 they make
+  almost no visible difference (`check-alpha-cards/solid-v{5,7}-closeup-*.png`; solid v5
+  had them).
+- Hull lod0 is ~114k tris (`part_main`) + ~15k (`detail_s_main`). Each main battery gun:
+  37k tris, with fine barrel detail that matters at print scale. 214 × 88 × 540 m
+  (x × y × z).
+
+## Current files (2026-12-18)
+
+All in `out/hyperion/`. Older revisions were deleted on 2026-12-18.
+
+- **Assembly v6 (`hyperion-assembly-v6.glb`)**: 442k tris, 110 part nodes, from
+  `gamecache/`, without the alpha cards.
+- **Solid v7 (`hyperion-solid-v7-1to2100.stl`)**, 1:2100, 0.15 mm voxels, 0.8 mm min wall
+  (FDM): 102 × 42 × 258 mm, 119.4 cm³, 2.0M faces, watertight, 1 body, 4 min. Two slivers
+  (76 and 60 faces) dropped.
+  - **Cut in two for printing upright: `…-v7-1to2100-halved-A.stl`** (gun ring + blades,
+    56 × 32 × 34 mm, 13.1 cm³) **+ `…-halved-B.stl`** (the rest, shield rings whole,
+    102 × 42 × 224 mm tall, 105.8 cm³), defaults of `halve.py`. Cut at z = −61.88 (13 %):
+    no cut features, no loose bodies, both watertight with 1 body, both in print pose (cut
+    face down). 2 pins Ø4 × 15 mm (`…-halved-pins.stl`). Support 4.0 cm², against 54.6 cm²
+    uncut. Previews `…-halved-preview-*.png`, `…-halved-A-*.png`. No stand socket.
+  - **With the stand socket, halved: `…-v7-1to2100-socket-halved-{A,B,pins}.stl`** +
+    `…-v7-1to2100-stand.stl`. `stand.py` defaults (flat): hex 6 mm × 10 mm deep at
+    z = −8.04, 3.9 mm off the centre of mass, 31 mm of material above; stand Ø90 base,
+    Ø10 rod, 90 × 90 × 75 mm, ship's lowest point 56 mm above the base. Same cut, socket in
+    B (105.3 cm³), its hex printing sideways (bridged). Support 4.0 cm². Unhalved:
+    `…-socket.stl`. Preview `…-v7-1to2100-on-stand-*.png`, `…-socket-halved-B-*.png`.
+  - **Tilted 15° nose-up, halved: `…-v7-1to2100-socket-tilt15-halved-{A,B,pins}.stl`** +
+    `…-v7-1to2100-stand-tilt15.stl` (same stand). Socket mouth at z = −18.27, axis leaning
+    forward 15°, 9.4 mm off the centre of mass, 30 mm of material above; the ship's lowest
+    point is 48 mm above the base. Same cut, socket in B (105.3 cm³). Support 4.1 cm².
+    Unhalved: `…-socket-tilt15.stl`. Preview `…-v7-1to2100-on-stand-tilt15-*.png`.
+  - `display-*` and `*-preview-*.stl` files are for renders only: don't print them.
+- **Solid v8, 1:700: `hyperion-solid-v8-1to700-part{1L,1R,2L,2R,3L,3R}.stl`**, 774 mm long,
+  3 sections (265.0 / 244.2 / 265.0 mm) × halves on the X = 0 plane, each watertight with
+  1 body and fits the 270 × 270 × 256 bed lying on its flat half face. Plus
+  `part3L-loose1` / `part3R-loose1` (the 67 mm strut each side that joins the hull only
+  across cut 2: glue onto 2L / 2R) and `…-pins.stl` (14 pins, Ø4 × 15 mm; holes Ø4.3 × 8 mm
+  deep each side). Slabs (`…-slab{1,2,3}.stl`, kept to re-cut) fused from assembly v6 at
+  0.33 mm voxels, 0.8 mm min wall, ~10 min; cut plan from solid v7 (`…-v8-1to700-split.json`).
+  Preview `…-v8-1to700-parts-*.png`.
+
+## History
+
+- Assembly v2: the first that put every shield and turret on the hull with the right
+  orientation (README section 2). v3 added the two medium shields beside the engine. v4
+  added the dock bay doors. v5 was v4 rebuilt from `gamecache/` (only the Argon shields'
+  discs turned, README section 2). v6 dropped the alpha cards.
+- Solid v2 was terraced (marching on the winding number), v3/v4 had beaded lips on panel
+  edges (everything thin was grown): README section 4. v5 fixed both; v6 was its 1:700
+  split; v7/v8 are the same from assembly v6.
 
 ## Cutting it in two (`tools/halve.py`)
 
-Solid v5 at 1:2100: there are clean windows at z = −63.4…−63.1 (12–13 %) and
-−3.1…3.9 (36–38 %). The cut is at **z = −63.13 mm (13 %)**: behind the blades of the gun ring (they join the hull at −64) and in front of
-the shield rings (they start at −61.75). Support is 4.5 cm², against 55.7 cm² for the
-best uncut pose that fits (lying on its side). The first version, which didn't check
-for cut features, cut at 16 % through all four rings (4.3 cm²): that's why the
-check exists. About 70 s, 8.5 GB RAM (the exact section scan is 30 s on z).
+Clean windows lie between the blades of the gun ring (they join the hull at about −64 mm
+at 1:2100) and the shield rings (they start at about −61.75), and at −3…4 mm (36–38 %).
+Solid v5 was cut at z = −63.13 (a 0.25 mm window); v7 at −61.88, where only a single sample
+position cuts nothing. Support there is about 4 cm², against 55 cm² for the best uncut pose
+that fits (lying on its side). The first version of `halve.py`, which didn't check for cut
+features, cut at 16 % through all four rings: that's why the check exists. About 70 s,
+8.5 GB RAM (the exact section scan is 30 s on z).

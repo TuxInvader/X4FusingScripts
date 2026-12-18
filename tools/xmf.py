@@ -17,7 +17,9 @@ DAEs XRConvertersMain wrote (vertex for vertex, see README):
   data block: each buffer at its data offset, zlib'd if flagged.
 
 Files live in the component's `<source geometry=...>` folder as `<part>-lod0.xmf`,
-`-lod1..3.xmf`, `-collision.xmf`, `-collision1.xmf` (part name lower-cased).
+`-lod1..3.xmf`, `-collision.xmf`, `-collision1.xmf` (part name lower-cased). The catalogs
+also hold 455 empty (0-byte) .xmf files, mostly effects: skipped, like a missing mesh.
+Only version 3 is accepted (all 64,385 real ones in the game, 2026-12-18).
 
 The DAE follows the converter's conventions, so the rest of the pipeline is unchanged:
 X negated, index order kept; node `<component>` > part nodes nested by their connection's
@@ -47,8 +49,12 @@ class XMF:
         if d[:4] != b'XUMF':
             raise ValueError(f'{path}: not an XMF file')
         ver, big, doff, _, nbuf, bsz, nmat, msz = struct.unpack_from('<8B', d, 4)
-        if big:
-            raise ValueError(f'{path}: big-endian XMF not supported')
+        # Every XMF in the game (64,385 files, checked 2026-12-18) is version 3, little-endian,
+        # with these sizes. Anything else is a format change: stop rather than misread it.
+        if (ver, big, doff, bsz, msz) != (3, 0, 64, 188, 136):
+            raise ValueError(f'{path}: XMF version {ver} (big-endian={big}, header {doff}, '
+                             f'buffer desc {bsz}, material {msz}); only version 3 '
+                             f'(0, 64, 188, 136) is understood: see the notes at the top of xmf.py')
         self.version = ver
         self.n_vertices, self.n_indices, self.primitive = struct.unpack_from('<3I', d, 14)
         if self.primitive != 4:
@@ -148,7 +154,7 @@ def write_dae(component_xml, xmf_dir, out_path, kinds=('lod0',)):
     files = {}
     for f in os.listdir(xmf_dir) if os.path.isdir(xmf_dir) else []:
         m = LOD_RE.match(f)
-        if m and m.group('kind').lower() in kinds:
+        if m and m.group('kind').lower() in kinds and os.path.getsize(os.path.join(xmf_dir, f)):
             files.setdefault(m.group('part').lower(), []).append((m.group('kind').lower(), os.path.join(xmf_dir, f)))
 
     # unique node names, as the converter does (a repeat becomes name001, name002, ...)

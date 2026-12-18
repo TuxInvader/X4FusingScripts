@@ -329,14 +329,18 @@ DROP_PART = ['fx_*', 'anim_poslights*', 'anim_lights*', 'anim_flame*', 'damagear
 KEEP_PART = ['fx_cockpitglass*']               # closes the window opening
 DROP_MAT = ['*decal*', '*logo*', '*tailnumber*', '*billboard*', '*gradient_colour*',
             '*gradientcolour*', '*engine_fx*', '*cockpitglassinside*',
-            '*lightcone*']                          # headlight beams (Xperimental Shuttle)
+            '*lightcone*',                          # headlight beams (Xperimental Shuttle)
+            '*alphatexture*']   # cut-out cards: the game draws only the texture's opaque pixels.
+                                # Raptor: plates standing on the hull that bead when fused;
+                                # Hyperion: tiny trim, likely unprintable. Keep them per ship
+                                # with the config's include_materials.
 
 
 def _any(name, pats):
     return any(fnmatch.fnmatch(name.lower(), p.lower()) for p in pats)
 
 
-def keep_mesh(m, exclude_parts=(), include_parts=()):
+def keep_mesh(m, exclude_parts=(), include_parts=(), exclude_materials=(), include_materials=()):
     """-> (keep: bool, reason: str)."""
     if m.kind != 'lod0':
         return False, 'lod/collision'
@@ -344,8 +348,10 @@ def keep_mesh(m, exclude_parts=(), include_parts=()):
         return True, 'include'
     if _any(m.part, exclude_parts):
         return False, 'config exclude'
+    if _any(m.material, exclude_materials):
+        return False, 'config exclude material'
     if _any(m.part, DROP_PART) and not _any(m.part, KEEP_PART):
         return False, 'fx/non-physical part'
-    if _any(m.material, DROP_MAT):
+    if _any(m.material, DROP_MAT) and not _any(m.material, include_materials):
         return False, 'overlay material'
     return True, 'keep'

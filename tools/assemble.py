@@ -127,9 +127,12 @@ def main():
         # parts the game never draws: their connection carries the 'geometryinvisible' tag
         invisible = {p for c in xa.read_connections(idx.component_files(comp)[0]).values()
                      if 'geometryinvisible' in c['tags'] for p in c['parts']}
+        # exclude_/include_materials: component glob ('*' = all) -> material globs
+        mats = lambda key: [g for k, gs in cfg.get(key, {}).items() if xa._any(comp, [k]) for g in gs]
+        excl_mats, incl_mats = mats('exclude_materials'), mats('include_materials')
         for m in dae_cache[comp]:
             ok, why = xa.keep_mesh(m, cfg.get('exclude_parts', {}).get(comp, ()),
-                                   cfg.get('include_parts', {}).get(comp, ()))
+                                   cfg.get('include_parts', {}).get(comp, ()), excl_mats, incl_mats)
             if ok and m.part in invisible:
                 ok, why = False, 'geometryinvisible'
             only = cfg.get('only_parts', {}).get(comp)
