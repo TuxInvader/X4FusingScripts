@@ -13,7 +13,7 @@ This project follows Egosoft's fan policy:
   be shared, uploaded or sold, nor prints made from them.
 - It uses no Egosoft or X-series logos, and nothing in it implies official status.
 
-Asked about this project on the Egosoft forum (December 2026), Egosoft replied that sharing
+Asked about this project on the Egosoft forum (December 2026, <https://forum.egosoft.com/viewtopic.php?t=477783>), Egosoft replied that sharing
 the scripts is fine provided they contain no original Egosoft assets and users obtain the
 assets from their own legitimately acquired copy of X4; that using the tools for personal,
 non-commercial 3D printing is fine; and that redistributing model files obtained from the

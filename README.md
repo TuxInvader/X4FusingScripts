@@ -16,7 +16,7 @@
 - **What the tools make is for your personal, non-commercial use.** It is derived from
   Egosoft's models: don't upload or share the files (GLB, STL, 3MF, ...) and don't sell
   prints, models or print services. Don't use Egosoft or X logos.
-- **Egosoft's answer** (Egosoft forum, December 2026), when asked about this project:
+- **Egosoft's answer** ([Egosoft forum thread](https://forum.egosoft.com/viewtopic.php?t=477783), December 2026), when asked about this project:
   sharing the scripts is fine as long as they contain no original Egosoft assets and
   users get the assets from their own legitimately acquired copy of X4; using the tools
   for personal, non-commercial 3D printing is fine; **redistributing model files obtained
